@@ -1,0 +1,427 @@
+{% extends "base.html" %}
+{% block title %}Send Money — PayFlow UPI{% endblock %}
+{% block page_title %}Send Money{% endblock %}
+
+{% block extra_head %}
+<style>
+.send-container { max-width: 560px; margin: 0 auto; }
+.receiver-card {
+  background: rgba(16,185,129,0.08);
+  border: 1px solid rgba(16,185,129,0.2);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-top: 10px;
+  display: none;
+  align-items: center;
+  gap: 14px;
+}
+.recv-avatar {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, #10B981, #06B6D4);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 18px; color: white;
+}
+.recv-name { font-size: 15px; font-weight: 700; }
+.recv-upi { font-size: 12px; color: var(--muted); font-family: monospace; }
+
+.amount-input-wrap {
+  position: relative;
+}
+.amount-prefix {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  font-size: 22px; font-weight: 700; color: var(--text);
+}
+#amount {
+  padding-left: 40px;
+  font-size: 32px;
+  font-weight: 800;
+  height: 70px;
+  letter-spacing: -1px;
+}
+
+.quick-amounts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.q-amt {
+  padding: 7px 16px;
+  background: var(--card2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text);
+  transition: all 0.2s;
+}
+.q-amt:hover { background: var(--primary); border-color: var(--primary); }
+
+/* PIN Modal overlay */
+.pin-step { display: none; }
+.pin-step.show { display: block; }
+
+.pin-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+}
+.key-btn {
+  padding: 16px;
+  background: var(--dark3, #252550);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+  font-family: var(--mono);
+}
+.key-btn:hover { background: var(--card2); }
+.key-btn:active { transform: scale(0.95); }
+.key-btn.action { font-size: 14px; color: var(--muted); }
+.key-btn.submit { background: var(--success); color: white; }
+
+.pin-dots { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
+.pin-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+  transition: all 0.2s;
+}
+.pin-dot.filled { background: var(--primary); border-color: var(--primary); transform: scale(1.1); }
+
+.txn-summary {
+  background: var(--dark3, #252550);
+  border-radius: 14px;
+  padding: 20px;
+  margin: 16px 0;
+}
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.summary-row:last-child { border: none; }
+.summary-lbl { color: var(--muted); }
+.summary-val { font-weight: 700; }
+
+/* Success screen */
+.success-screen {
+  text-align: center;
+  padding: 20px 0;
+  display: none;
+}
+.success-circle {
+  width: 90px; height: 90px;
+  background: linear-gradient(135deg, var(--success), #06B6D4);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  margin: 0 auto 20px;
+  animation: popIn 0.4s ease;
+}
+@keyframes popIn {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* Failed screen */
+.failed-screen {
+  text-align: center;
+  padding: 20px 0;
+  display: none;
+}
+.failed-circle {
+  width: 90px; height: 90px;
+  background: linear-gradient(135deg, var(--danger), #FF6B81);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  margin: 0 auto 20px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="send-container">
+
+  <!-- Step 1: Payment Form -->
+  <div id="step1Form">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">💸 New Payment</div>
+        <span class="badge badge-info">UPI Transfer</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Send To (UPI ID)</label>
+        <div class="input-wrap">
+          <i style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);" class="fas fa-at"></i>
+          <input type="text" id="receiverUPI" class="form-control" style="padding-left:40px;" 
+                 placeholder="name@upi or phone@bank" 
+                 oninput="debounceUPILookup()">
+        </div>
+        <div class="receiver-card" id="receiverCard">
+          <div class="recv-avatar" id="recvInitial">?</div>
+          <div>
+            <div class="recv-name" id="recvName">—</div>
+            <div class="recv-upi" id="recvUPI">—</div>
+          </div>
+          <div style="margin-left:auto;"><i class="fas fa-check-circle" style="color:var(--success);font-size:22px;"></i></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Amount</label>
+        <div class="amount-input-wrap">
+          <span class="amount-prefix">₹</span>
+          <input type="number" id="amount" class="form-control" placeholder="0" min="1" max="100000" step="0.01">
+        </div>
+        <div class="quick-amounts">
+          <span class="q-amt" onclick="setAmount(100)">₹100</span>
+          <span class="q-amt" onclick="setAmount(500)">₹500</span>
+          <span class="q-amt" onclick="setAmount(1000)">₹1,000</span>
+          <span class="q-amt" onclick="setAmount(5000)">₹5,000</span>
+          <span class="q-amt" onclick="setAmount(10000)">₹10,000</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Note (Optional)</label>
+        <input type="text" id="note" class="form-control" style="padding-left:14px;" placeholder="Rent, Lunch, etc.">
+      </div>
+
+      <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:10px;padding:12px 16px;font-size:12px;color:var(--warning);margin-bottom:20px;">
+        <i class="fas fa-info-circle"></i> Max limit: ₹1,00,000 per transaction. Your balance: <strong>₹{{ "%.2f"|format(user.balance) }}</strong>
+      </div>
+
+      <button class="btn btn-primary btn-block btn-lg" onclick="proceedToPin()" id="sendBtn">
+        <i class="fas fa-paper-plane"></i> Proceed to Pay
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: PIN Entry -->
+  <div id="step2PIN" style="display:none;">
+    <div class="card">
+      <div class="card-header">
+        <button class="btn btn-ghost btn-sm" onclick="goBackToForm()"><i class="fas fa-arrow-left"></i> Back</button>
+        <div class="card-title">🔐 Enter UPI PIN</div>
+      </div>
+
+      <div class="txn-summary">
+        <div class="summary-row">
+          <span class="summary-lbl">Sending To</span>
+          <span class="summary-val" id="sumName">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-lbl">UPI ID</span>
+          <span class="summary-val" style="font-family:monospace;font-size:13px;" id="sumUPI">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-lbl">Amount</span>
+          <span class="summary-val" style="color:var(--success);font-size:18px;" id="sumAmt">₹0</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-lbl">Note</span>
+          <span class="summary-val" id="sumNote" style="color:var(--muted);">None</span>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-bottom:8px;">
+        <div style="font-size:13px;color:var(--muted);">Enter your 4-digit UPI PIN to confirm</div>
+        <div class="pin-dots">
+          <div class="pin-dot" id="d1"></div>
+          <div class="pin-dot" id="d2"></div>
+          <div class="pin-dot" id="d3"></div>
+          <div class="pin-dot" id="d4"></div>
+        </div>
+      </div>
+
+      <div class="pin-keypad">
+        {% for n in ['1','2','3','4','5','6','7','8','9'] %}
+        <button class="key-btn" onclick="keyPress('{{ n }}')">{{ n }}</button>
+        {% endfor %}
+        <button class="key-btn action" onclick="keyPress('clear')"><i class="fas fa-times"></i> Clear</button>
+        <button class="key-btn" onclick="keyPress('0')">0</button>
+        <button class="key-btn action" onclick="keyPress('back')"><i class="fas fa-backspace"></i></button>
+      </div>
+
+      <div style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);border-radius:9px;padding:10px;font-size:13px;color:var(--danger);display:none;margin-top:8px;text-align:center;" id="pinError"></div>
+
+      <button class="btn btn-success btn-block btn-lg" onclick="submitPayment()" id="confirmBtn" style="margin-top:12px;" disabled>
+        <i class="fas fa-check"></i> Confirm Payment
+      </button>
+    </div>
+  </div>
+
+  <!-- Success Screen -->
+  <div class="success-screen card" id="successScreen">
+    <div class="success-circle">✓</div>
+    <h2 style="font-size:26px;font-weight:800;margin-bottom:8px;">Payment Successful!</h2>
+    <p style="color:var(--muted);margin-bottom:20px;" id="successMsg">—</p>
+    <div style="background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.2);border-radius:12px;padding:16px;margin-bottom:24px;">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Transaction ID</div>
+      <div style="font-size:14px;font-weight:700;font-family:monospace;" id="successTxnId">—</div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="newPayment()"><i class="fas fa-paper-plane"></i> New Payment</button>
+      <a href="{{ url_for('transactions') }}" class="btn btn-ghost"><i class="fas fa-list"></i> History</a>
+    </div>
+  </div>
+
+  <!-- Failed Screen -->
+  <div class="failed-screen card" id="failedScreen">
+    <div class="failed-circle">✗</div>
+    <h2 style="font-size:26px;font-weight:800;margin-bottom:8px;">Payment Failed</h2>
+    <p style="color:var(--muted);margin-bottom:20px;" id="failedMsg">—</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="retryPayment()"><i class="fas fa-redo"></i> Try Again</button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-ghost"><i class="fas fa-home"></i> Dashboard</a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let pin = '';
+let lookupTimeout = null;
+
+function setAmount(v){ document.getElementById('amount').value=v; }
+
+function debounceUPILookup(){
+  clearTimeout(lookupTimeout);
+  lookupTimeout = setTimeout(lookupUPI, 800);
+}
+
+async function lookupUPI(){
+  const upi = document.getElementById('receiverUPI').value.trim();
+  const card = document.getElementById('receiverCard');
+  if(!upi || upi.length < 5){ card.style.display='none'; return; }
+  const fd = new FormData();
+  fd.append('upi_id', upi);
+  const r = await fetch('/lookup-upi',{method:'POST',body:fd});
+  const d = await r.json();
+  if(d.success){
+    card.style.display='flex';
+    document.getElementById('recvName').textContent = d.name;
+    document.getElementById('recvUPI').textContent = d.upi_id;
+    document.getElementById('recvInitial').textContent = d.name[0].toUpperCase();
+  } else {
+    card.style.display='none';
+  }
+}
+
+function proceedToPin(){
+  const upi = document.getElementById('receiverUPI').value.trim();
+  const amt = parseFloat(document.getElementById('amount').value);
+  const note = document.getElementById('note').value.trim();
+  const card = document.getElementById('receiverCard');
+
+  if(!upi){ showToast('Enter receiver UPI ID','error'); return; }
+  if(!amt || amt<=0){ showToast('Enter a valid amount','error'); return; }
+  if(amt>100000){ showToast('Amount exceeds ₹1,00,000 limit','error'); return; }
+  if(card.style.display==='none' || card.style.display===''){
+    showToast('Please enter a valid UPI ID','error'); return;
+  }
+
+  document.getElementById('sumName').textContent = document.getElementById('recvName').textContent;
+  document.getElementById('sumUPI').textContent = upi;
+  document.getElementById('sumAmt').textContent = '₹' + amt.toLocaleString('en-IN',{minimumFractionDigits:2});
+  document.getElementById('sumNote').textContent = note || 'None';
+
+  document.getElementById('step1Form').style.display='none';
+  document.getElementById('step2PIN').style.display='block';
+  pin = '';
+  updateDots();
+}
+
+function goBackToForm(){
+  document.getElementById('step1Form').style.display='block';
+  document.getElementById('step2PIN').style.display='none';
+  pin = '';
+  updateDots();
+  document.getElementById('pinError').style.display='none';
+}
+
+function keyPress(k){
+  if(k==='clear'){ pin=''; }
+  else if(k==='back'){ pin=pin.slice(0,-1); }
+  else if(pin.length<4){ pin+=k; }
+  updateDots();
+  document.getElementById('confirmBtn').disabled = pin.length!==4;
+}
+
+function updateDots(){
+  [1,2,3,4].forEach(i=>{
+    document.getElementById('d'+i).classList.toggle('filled', pin.length>=i);
+  });
+}
+
+async function submitPayment(){
+  const btn = document.getElementById('confirmBtn');
+  const errDiv = document.getElementById('pinError');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span> Processing...';
+  errDiv.style.display='none';
+
+  const fd = new FormData();
+  fd.append('receiver_upi', document.getElementById('receiverUPI').value.trim());
+  fd.append('amount', document.getElementById('amount').value);
+  fd.append('note', document.getElementById('note').value.trim());
+  fd.append('pin', pin);
+
+  const r = await fetch('/send-money',{method:'POST',body:fd});
+  const d = await r.json();
+
+  if(d.success){
+    document.getElementById('step2PIN').style.display='none';
+    document.getElementById('successScreen').style.display='block';
+    document.getElementById('successMsg').textContent = d.msg;
+    document.getElementById('successTxnId').textContent = d.txn_id;
+    showToast(d.msg,'success');
+  } else {
+    errDiv.textContent = d.msg;
+    errDiv.style.display='block';
+    pin=''; updateDots();
+    btn.disabled=pin.length!==4;
+    btn.innerHTML='<i class="fas fa-check"></i> Confirm Payment';
+    // Show failed screen for critical errors
+    if(d.msg.includes('Insufficient') || d.msg.includes('not found')){
+      setTimeout(()=>{
+        document.getElementById('step2PIN').style.display='none';
+        document.getElementById('failedScreen').style.display='block';
+        document.getElementById('failedMsg').textContent = d.msg;
+      }, 1500);
+    }
+  }
+}
+
+function newPayment(){
+  document.getElementById('successScreen').style.display='none';
+  document.getElementById('step1Form').style.display='block';
+  document.getElementById('receiverUPI').value='';
+  document.getElementById('amount').value='';
+  document.getElementById('note').value='';
+  document.getElementById('receiverCard').style.display='none';
+  pin=''; updateDots();
+  // Refresh balance
+  loadBalance();
+}
+
+function retryPayment(){
+  document.getElementById('failedScreen').style.display='none';
+  document.getElementById('step1Form').style.display='block';
+}
+</script>
+{% endblock %}

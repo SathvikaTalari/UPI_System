@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Transactions — PayFlow UPI{% endblock %}
+{% block page_title %}Transaction History{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+  {% for t,l in [('all','All'),('sent','Sent'),('received','Received'),('failed','Failed')] %}
+  <a href="?type={{ t }}" class="btn {% if filter_type==t %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">
+    {% if t=='all' %}<i class="fas fa-list"></i>
+    {% elif t=='sent' %}<i class="fas fa-arrow-up" style="color:{% if filter_type!=t %}var(--danger){% endif %};"></i>
+    {% elif t=='received' %}<i class="fas fa-arrow-down" style="color:{% if filter_type!=t %}var(--success){% endif %};"></i>
+    {% else %}<i class="fas fa-times-circle" style="color:{% if filter_type!=t %}var(--danger){% endif %};"></i>
+    {% endif %}
+    {{ l }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Transaction ID</th>
+          <th>Type</th>
+          <th>Party</th>
+          <th>Amount</th>
+          <th>Note</th>
+          <th>Status</th>
+          <th>Date & Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% if txns %}
+          {% for t in txns %}
+          <tr onclick="window.location='/transaction/{{ t.txn_id }}'" style="cursor:pointer;">
+            <td class="mono" style="font-size:11px;color:var(--muted);">{{ t.txn_id }}</td>
+            <td>
+              {% if t.receiver_id == user.id %}
+                <span class="badge badge-success"><i class="fas fa-arrow-down"></i> Received</span>
+              {% else %}
+                <span class="badge badge-danger"><i class="fas fa-arrow-up"></i> Sent</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if t.receiver_id == user.id %}
+                <div style="font-weight:600;">{{ t.sender_name or '—' }}</div>
+                <div style="font-size:11px;color:var(--muted);font-family:monospace;">{{ t.sender_upi }}</div>
+              {% else %}
+                <div style="font-weight:600;">{{ t.receiver_name or '—' }}</div>
+                <div style="font-size:11px;color:var(--muted);font-family:monospace;">{{ t.receiver_upi or 'N/A' }}</div>
+              {% endif %}
+            </td>
+            <td style="font-weight:800;font-size:15px;{% if t.receiver_id==user.id %}color:var(--success){% else %}color:var(--danger){% endif %}">
+              {% if t.receiver_id == user.id %}+{% else %}-{% endif %}₹{{ "%.2f"|format(t.amount) }}
+            </td>
+            <td style="font-size:12px;color:var(--muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+              {{ t.note or '—' }}
+            </td>
+            <td>
+              <span class="badge badge-{{ 'success' if t.status=='SUCCESS' else 'danger' if t.status=='FAILED' else 'warning' }}">
+                {{ t.status }}
+              </span>
+              {% if t.failure_reason %}
+              <div style="font-size:10px;color:var(--danger);margin-top:2px;">{{ t.failure_reason }}</div>
+              {% endif %}
+            </td>
+            <td style="font-size:12px;color:var(--muted);">{{ t.created_at[:16] }}</td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr>
+            <td colspan="7" style="text-align:center;padding:60px;color:var(--muted);">
+              <div style="font-size:40px;margin-bottom:12px;">📭</div>
+              <div>No transactions found</div>
+              <a href="{{ url_for('send_money') }}" class="btn btn-primary btn-sm" style="margin-top:12px;display:inline-flex;">
+                Make Your First Payment
+              </a>
+            </td>
+          </tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <div style="display:flex;justify-content:center;gap:8px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+    {% for p in range(1, total_pages+1) %}
+    <a href="?type={{ filter_type }}&page={{ p }}" class="btn {% if p==page %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{{ p }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

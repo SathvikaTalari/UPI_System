@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PayFlow UPI{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block extra_head %}
+<style>
+.balance-card {
+  background: linear-gradient(135deg, #4F46E5 0%, #06B6D4 100%);
+  border-radius: 20px;
+  padding: 32px;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.balance-card::before {
+  content: '';
+  position: absolute;
+  top: -50%; right: -20%;
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+}
+.balance-card::after {
+  content: '';
+  position: absolute;
+  bottom: -30%; left: 30%;
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+}
+.bal-label { font-size: 13px; opacity: 0.75; margin-bottom: 6px; }
+.bal-amount { font-size: 46px; font-weight: 900; letter-spacing: -2px; margin-bottom: 4px; position: relative; z-index: 1; }
+.bal-upi { font-size: 13px; opacity: 0.7; margin-bottom: 24px; font-family: 'JetBrains Mono', monospace; }
+.bal-actions { display: flex; gap: 12px; position: relative; z-index: 1; flex-wrap: wrap; }
+.bal-btn {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 22px; border-radius: 10px;
+  font-family: var(--font); font-size: 13px; font-weight: 700;
+  cursor: pointer; border: none; transition: all 0.2s;
+  text-decoration: none;
+}
+.bal-btn-primary { background: rgba(255,255,255,0.2); color: white; backdrop-filter: blur(10px); }
+.bal-btn-primary:hover { background: rgba(255,255,255,0.3); }
+.bal-btn-ghost { background: rgba(0,0,0,0.2); color: white; border: 1px solid rgba(255,255,255,0.2); }
+.bal-btn-ghost:hover { background: rgba(0,0,0,0.3); }
+.bal-eye { position: absolute; top: 24px; right: 24px; background: rgba(255,255,255,0.1); border: none; color: white; width: 38px; height: 38px; border-radius: 10px; cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+.bal-eye:hover { background: rgba(255,255,255,0.2); }
+
+.quick-actions {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 12px; margin-bottom: 28px;
+}
+.quick-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  color: var(--text);
+  display: block;
+}
+.quick-btn:hover { background: var(--card2); border-color: var(--primary); transform: translateY(-2px); }
+.quick-ico { font-size: 26px; margin-bottom: 10px; }
+.quick-label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.txn-item { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.txn-item:last-child { border: none; }
+.txn-ico { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
+.txn-info { flex: 1; min-width: 0; }
+.txn-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.txn-date { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.txn-amt { font-size: 15px; font-weight: 800; white-space: nowrap; }
+.txn-id { font-size: 10px; color: var(--muted); font-family: monospace; }
+.green { color: var(--success); }
+.red { color: var(--danger); }
+.empty-state { text-align: center; padding: 40px; color: var(--muted); }
+.empty-ico { font-size: 40px; margin-bottom: 12px; }
+.bank-item { display: flex; align-items: center; gap: 14px; padding: 14px; background: var(--dark3, #252550); border-radius: 12px; margin-bottom: 10px; }
+.bank-ico { width: 40px; height: 40px; background: linear-gradient(135deg, var(--primary), var(--accent)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.bank-info { flex: 1; }
+.bank-name { font-size: 14px; font-weight: 600; }
+.bank-no { font-size: 12px; color: var(--muted); font-family: monospace; }
+
+@media(max-width:768px){
+  .quick-actions{grid-template-columns:repeat(2,1fr);}
+  .grid-2{grid-template-columns:1fr;}
+  .bal-amount{font-size:36px;}
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Balance Card -->
+<div class="balance-card">
+  <button class="bal-eye" onclick="toggleBalance()" title="Show/Hide Balance">
+    <i class="fas fa-eye" id="balEye"></i>
+  </button>
+  <div class="bal-label">Available Balance</div>
+  <div class="bal-amount" id="balAmt">₹{{ "%.2f"|format(user.balance) }}</div>
+  <div class="bal-upi">{{ user.upi_id }}</div>
+  <div class="bal-actions">
+    <a href="{{ url_for('send_money') }}" class="bal-btn bal-btn-primary">
+      <i class="fas fa-paper-plane"></i> Send Money
+    </a>
+    <button class="bal-btn bal-btn-ghost" onclick="openReceiveModal()">
+      <i class="fas fa-arrow-down"></i> Receive
+    </button>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stat-grid" style="margin-bottom: 28px;">
+  <div class="stat-card" style="color:#10B981;">
+    <div class="stat-icon">📤</div>
+    <div class="stat-label">Total Sent</div>
+    <div class="stat-value">₹{{ "{:,.0f}".format(total_sent) }}</div>
+    <div class="stat-sub">Successful transfers</div>
+  </div>
+  <div class="stat-card" style="color:#06B6D4;">
+    <div class="stat-icon">📥</div>
+    <div class="stat-label">Total Received</div>
+    <div class="stat-value">₹{{ "{:,.0f}".format(total_received) }}</div>
+    <div class="stat-sub">Incoming transfers</div>
+  </div>
+  <div class="stat-card" style="color:#818CF8;">
+    <div class="stat-icon">📊</div>
+    <div class="stat-label">Transactions</div>
+    <div class="stat-value">{{ txn_count }}</div>
+    <div class="stat-sub">Total transactions</div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="quick-actions">
+  <a href="{{ url_for('send_money') }}" class="quick-btn">
+    <div class="quick-ico">🚀</div>
+    <div class="quick-label">Send Money</div>
+  </a>
+  <a href="#" class="quick-btn" onclick="openReceiveModal()">
+    <div class="quick-ico">📩</div>
+    <div class="quick-label">Request</div>
+  </a>
+  <a href="{{ url_for('transactions') }}" class="quick-btn">
+    <div class="quick-ico">📋</div>
+    <div class="quick-label">History</div>
+  </a>
+  <a href="{{ url_for('profile') }}" class="quick-btn">
+    <div class="quick-ico">⚙️</div>
+    <div class="quick-label">Settings</div>
+  </a>
+</div>
+
+<!-- Transactions + Bank -->
+<div class="grid-2">
+  <!-- Recent Transactions -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent Transactions</div>
+      <a href="{{ url_for('transactions') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    {% if txns %}
+      {% for t in txns[:6] %}
+      <a href="{{ url_for('txn_detail', txn_id=t.txn_id) }}" style="text-decoration:none;color:inherit;display:block;">
+        <div class="txn-item">
+          {% if t.receiver_id == user.id %}
+            <div class="txn-ico" style="background:rgba(16,185,129,0.15);">📥</div>
+            <div class="txn-info">
+              <div class="txn-name">From: {{ t.sender_name or t.sender_upi }}</div>
+              <div class="txn-date">{{ t.created_at[:16] }}</div>
+              <div class="txn-id">{{ t.txn_id }}</div>
+            </div>
+            <div>
+              <div class="txn-amt green">+₹{{ "%.2f"|format(t.amount) }}</div>
+              <span class="badge badge-{{ 'success' if t.status=='SUCCESS' else 'danger' }}">{{ t.status }}</span>
+            </div>
+          {% else %}
+            <div class="txn-ico" style="background:rgba(239,68,68,0.15);">📤</div>
+            <div class="txn-info">
+              <div class="txn-name">To: {{ t.receiver_name or t.receiver_upi }}</div>
+              <div class="txn-date">{{ t.created_at[:16] }}</div>
+              <div class="txn-id">{{ t.txn_id }}</div>
+            </div>
+            <div>
+              <div class="txn-amt red">-₹{{ "%.2f"|format(t.amount) }}</div>
+              <span class="badge badge-{{ 'success' if t.status=='SUCCESS' else 'danger' }}">{{ t.status }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </a>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-ico">💸</div>
+        <div>No transactions yet</div>
+        <a href="{{ url_for('send_money') }}" class="btn btn-primary btn-sm" style="margin-top:12px;display:inline-flex;">Send First Payment</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Bank Accounts -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Linked Banks</div>
+      <button class="btn btn-primary btn-sm" onclick="openBankModal()">
+        <i class="fas fa-plus"></i> Link Bank
+      </button>
+    </div>
+    {% if banks %}
+      {% for b in banks %}
+      <div class="bank-item">
+        <div class="bank-ico">🏦</div>
+        <div class="bank-info">
+          <div class="bank-name">{{ b.bank_name }} {% if b.is_primary %}<span class="badge badge-info" style="font-size:9px;">Primary</span>{% endif %}</div>
+          <div class="bank-no">••••{{ b.account_no[-4:] }} | {{ b.account_type }}</div>
+          <div style="font-size:11px;color:var(--muted);">IFSC: {{ b.ifsc }}</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="deleteBank({{ b.id }}, this)" title="Remove">
+          <i class="fas fa-trash-alt" style="color:var(--danger);"></i>
+        </button>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-ico">🏦</div>
+        <div>No banks linked yet</div>
+        <button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openBankModal()">Link Bank Account</button>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Receive Modal -->
+<div class="modal-overlay" id="receiveModal">
+  <div class="modal" style="text-align:center;">
+    <div class="modal-header">
+      <div class="modal-title">Your UPI Details</div>
+      <button class="modal-close" onclick="closeModal('receiveModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div style="font-size:60px;margin:16px 0;">📱</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px;">Your UPI ID</div>
+    <div style="font-size:22px;font-weight:800;padding:16px;background:var(--dark3,#252550);border-radius:12px;font-family:monospace;margin-bottom:16px;word-break:break-all;">{{ user.upi_id }}</div>
+    <p style="font-size:13px;color:var(--muted);">Share this UPI ID with anyone to receive money instantly. No fees, no delays.</p>
+    <button class="btn btn-primary" style="margin-top:20px;" onclick="copyUPI()">
+      <i class="fas fa-copy"></i> Copy UPI ID
+    </button>
+  </div>
+</div>
+
+<!-- Link Bank Modal -->
+<div class="modal-overlay" id="bankModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🏦 Link Bank Account</div>
+      <button class="modal-close" onclick="closeModal('bankModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <form id="bankForm">
+      <div class="form-group">
+        <label class="form-label">Bank Name</label>
+        <select name="bank_name" class="form-control" style="padding-left:14px;" required>
+          <option value="">Select Bank</option>
+          <option>State Bank of India</option><option>HDFC Bank</option>
+          <option>ICICI Bank</option><option>Axis Bank</option>
+          <option>Kotak Mahindra Bank</option><option>Yes Bank</option>
+          <option>Punjab National Bank</option><option>Bank of Baroda</option>
+          <option>Canara Bank</option><option>Union Bank of India</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Account Number</label>
+        <input type="text" name="account_no" class="form-control" style="padding-left:14px;" placeholder="1234567890123456" minlength="9" maxlength="18" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">IFSC Code</label>
+        <input type="text" name="ifsc" class="form-control" style="padding-left:14px;" placeholder="SBIN0001234" maxlength="11" required style="text-transform:uppercase;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Account Type</label>
+        <select name="account_type" class="form-control" style="padding-left:14px;">
+          <option>Savings</option><option>Current</option><option>Salary</option>
+        </select>
+      </div>
+      <div class="form-group" style="display:flex;align-items:center;gap:10px;">
+        <input type="checkbox" name="is_primary" id="isPrimary" value="1" style="width:18px;height:18px;accent-color:var(--primary);">
+        <label for="isPrimary" style="font-size:14px;cursor:pointer;">Set as Primary Account</label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">
+        <i class="fas fa-link"></i> Link Account
+      </button>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let balVisible = true;
+const realBal = "₹{{ '%.2f'|format(user.balance) }}";
+
+function toggleBalance(){
+  balVisible = !balVisible;
+  document.getElementById('balAmt').textContent = balVisible ? realBal : '₹ ••••••';
+  document.getElementById('balEye').className = balVisible ? 'fas fa-eye' : 'fas fa-eye-slash';
+}
+
+function openReceiveModal(){ document.getElementById('receiveModal').classList.add('open'); }
+function openBankModal(){ document.getElementById('bankModal').classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', function(e){ if(e.target===this) this.classList.remove('open'); });
+});
+
+function copyUPI(){
+  navigator.clipboard.writeText('{{ user.upi_id }}').then(()=>showToast('UPI ID copied!','success'));
+}
+
+document.getElementById('bankForm').addEventListener('submit', async function(e){
+  e.preventDefault();
+  const fd = new FormData(this);
+  if(!document.getElementById('isPrimary').checked) fd.set('is_primary','0');
+  const btn = this.querySelector('button[type=submit]');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Linking...';
+  const r = await fetch('/link-bank',{method:'POST',body:fd});
+  const d = await r.json();
+  showToast(d.msg, d.success?'success':'error');
+  btn.disabled=false; btn.innerHTML='<i class="fas fa-link"></i> Link Account';
+  if(d.success){ closeModal('bankModal'); setTimeout(()=>location.reload(),1500); }
+});
+
+async function deleteBank(id, btn){
+  if(!confirm('Remove this bank account?')) return;
+  const r = await fetch('/delete-bank/'+id,{method:'POST'});
+  const d = await r.json();
+  showToast(d.msg,d.success?'success':'error');
+  if(d.success) btn.closest('.bank-item').remove();
+}
+</script>
+{% endblock %}

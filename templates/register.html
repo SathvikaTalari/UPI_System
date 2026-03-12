@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Account — PayFlow UPI</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+:root{--primary:#4F46E5;--accent:#06B6D4;--dark:#0F0F23;--dark2:#1A1A3E;--card:#1E1E45;--border:rgba(255,255,255,0.08);--text:#E2E8F0;--muted:#94A3B8;--success:#10B981;--danger:#EF4444;--warning:#F59E0B;--font:'Sora',sans-serif;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:var(--dark);color:var(--text);min-height:100vh;display:flex;align-items:stretch;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(79,70,229,.13) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(6,182,212,.09) 0%,transparent 50%);pointer-events:none;}
+.outer{display:flex;width:100%;position:relative;z-index:1;}
+
+/* Sidebar */
+.sidebar{width:300px;background:var(--dark2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:36px 28px;position:sticky;top:0;height:100vh;flex-shrink:0;}
+.logo{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800;margin-bottom:44px;text-decoration:none;color:var(--text);}
+.logo .ico{width:40px;height:40px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.logo span{color:#818CF8;}
+.steps-nav{flex:1;}
+.s-row{display:flex;align-items:flex-start;gap:14px;padding:14px 0;position:relative;}
+.s-row:not(:last-child)::after{content:'';position:absolute;left:16px;top:46px;width:2px;height:calc(100% - 14px);background:var(--border);transition:background .4s;}
+.s-row.done::after{background:var(--success);}
+.s-row.current::after{background:linear-gradient(to bottom,var(--primary),var(--border));}
+.s-num{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;border:2px solid rgba(255,255,255,.12);color:var(--muted);transition:all .3s;}
+.s-row.current .s-num{background:var(--primary);border-color:var(--primary);color:white;box-shadow:0 0 0 5px rgba(79,70,229,.18);}
+.s-row.done .s-num{background:var(--success);border-color:var(--success);color:white;}
+.s-info{padding-top:3px;}
+.s-title{font-size:13px;font-weight:700;color:var(--muted);transition:color .3s;}
+.s-row.current .s-title{color:var(--text);}
+.s-row.done .s-title{color:var(--success);}
+.s-desc{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5;}
+.sidebar-bottom{padding-top:20px;border-top:1px solid var(--border);}
+.sidebar-bottom a{color:var(--muted);font-size:13px;text-decoration:none;display:flex;align-items:center;gap:8px;padding:8px 0;transition:color .2s;}
+.sidebar-bottom a:hover{color:var(--text);}
+
+/* Main content */
+.content{flex:1;padding:56px 52px;overflow-y:auto;max-width:640px;}
+
+/* Step panels */
+.panel{display:none;}
+.panel.active{display:block;animation:fadeUp .3s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.panel-head{margin-bottom:30px;}
+.panel-head h2{font-size:26px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px;}
+.panel-head p{font-size:14px;color:var(--muted);line-height:1.6;}
+
+/* Form */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.fgroup{margin-bottom:18px;}
+.flabel{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:7px;text-transform:uppercase;letter-spacing:.5px;}
+.wrap{position:relative;}
+.prefix-ico{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px;pointer-events:none;}
+.fcontrol{width:100%;padding:12px 44px 12px 40px;background:var(--dark2);border:1.5px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--font);font-size:14px;outline:none;transition:all .2s;}
+.fcontrol.bare{padding-left:14px;}
+.fcontrol:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.14);}
+.fcontrol::placeholder{color:rgba(148,163,184,.4);}
+.fcontrol:disabled{opacity:.5;cursor:not-allowed;}
+.ok-ico{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--success);font-size:14px;display:none;}
+.ferr{font-size:11px;color:var(--danger);margin-top:4px;display:none;}
+.fhint{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5;}
+
+/* Password strength */
+.pw-bar-wrap{height:4px;background:var(--border);border-radius:2px;margin-top:7px;overflow:hidden;}
+.pw-bar{height:100%;width:0;border-radius:2px;transition:width .3s,background .3s;}
+
+/* UPI tag */
+.upi-preview{margin-top:6px;}
+.upi-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:rgba(79,70,229,.13);border:1px solid rgba(79,70,229,.25);border-radius:20px;font-size:12px;font-weight:700;color:#818CF8;}
+
+/* PIN inputs */
+.pin-row{display:flex;gap:10px;margin:10px 0;}
+.pbox{flex:1;height:58px;background:var(--dark2);border:2px solid var(--border);border-radius:11px;font-size:26px;font-weight:800;text-align:center;color:var(--text);font-family:monospace;outline:none;transition:all .2s;}
+.pbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.15);}
+.pbox.filled{border-color:var(--primary);background:rgba(79,70,229,.08);}
+
+/* Balance options */
+.bal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.bopt{padding:14px 8px;background:var(--dark2);border:1.5px solid var(--border);border-radius:10px;text-align:center;cursor:pointer;transition:all .2s;}
+.bopt:hover{border-color:rgba(79,70,229,.5);}
+.bopt.sel{border-color:var(--primary);background:rgba(79,70,229,.1);}
+.bopt .bval{font-size:14px;font-weight:800;}
+.bopt .blbl{font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* Colour picker */
+.color-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+.copt{width:34px;height:34px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .2s;position:relative;}
+.copt:hover{transform:scale(1.1);}
+.copt.sel{border-color:white;transform:scale(1.15);}
+.copt.sel::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:white;font-weight:800;}
+
+/* OTP box */
+.otp-box{background:rgba(79,70,229,.07);border:1px solid rgba(79,70,229,.18);border-radius:14px;padding:22px;text-align:center;margin-bottom:18px;}
+.otp-box .olabel{font-size:10px;font-weight:700;color:#818CF8;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.otp-box .oval{font-size:44px;font-weight:900;letter-spacing:10px;color:var(--text);font-family:monospace;}
+.otp-box .otimer{font-size:12px;color:var(--muted);margin-top:8px;}
+
+/* Buttons */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:13px;border-radius:10px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;border:none;transition:all .2s;margin-top:8px;text-decoration:none;}
+.btn-primary{background:linear-gradient(135deg,var(--primary),#3730A3);color:white;}
+.btn-primary:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 24px rgba(79,70,229,.38);}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none!important;}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{background:rgba(255,255,255,.04);color:var(--text);}
+
+/* Error box */
+.ebox{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:9px;padding:10px 14px;font-size:13px;color:var(--danger);margin-top:12px;display:none;}
+
+/* Spinner */
+.spin{width:17px;height:17px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:sp .7s linear infinite;display:inline-block;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+/* Success */
+.s-circle{width:90px;height:90px;background:linear-gradient(135deg,var(--success),var(--accent));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;margin:10px auto 20px;animation:pop .5s cubic-bezier(.17,.67,.4,1.4);}
+@keyframes pop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0;}
+.sum-item{background:var(--dark2);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.sum-lbl{font-size:11px;color:var(--muted);margin-bottom:4px;}
+.sum-val{font-size:15px;font-weight:700;}
+.upi-result{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:18px;margin:16px 0;}
+.upi-rlbl{font-size:11px;color:var(--success);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.upi-rval{font-size:20px;font-weight:800;font-family:monospace;word-break:break-all;}
+
+@media(max-width:740px){.sidebar{display:none;}.content{padding:32px 20px;max-width:100%;}.grid2{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="outer">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <a href="/" class="logo"><div class="ico">💸</div>Pay<span>Flow</span></a>
+    <div class="steps-nav">
+      <div class="s-row current" id="si1">
+        <div class="s-num" id="sn1">1</div>
+        <div class="s-info"><div class="s-title">Personal Details</div><div class="s-desc">Name, email &amp; phone</div></div>
+      </div>
+      <div class="s-row" id="si2">
+        <div class="s-num" id="sn2">2</div>
+        <div class="s-info"><div class="s-title">UPI ID &amp; PIN</div><div class="s-desc">Your payment identity</div></div>
+      </div>
+      <div class="s-row" id="si3">
+        <div class="s-num" id="sn3">3</div>
+        <div class="s-info"><div class="s-title">Account Setup</div><div class="s-desc">Balance &amp; preferences</div></div>
+      </div>
+      <div class="s-row" id="si4">
+        <div class="s-num" id="sn4">4</div>
+        <div class="s-info"><div class="s-title">Verify Phone</div><div class="s-desc">OTP confirmation</div></div>
+      </div>
+      <div class="s-row" id="si5">
+        <div class="s-num" id="sn5">5</div>
+        <div class="s-info"><div class="s-title">All Done!</div><div class="s-desc">Start using PayFlow</div></div>
+      </div>
+    </div>
+    <div class="sidebar-bottom">
+      <a href="/login"><i class="fas fa-arrow-left"></i> Already have an account</a>
+    </div>
+  </aside>
+
+  <!-- ── Content ── -->
+  <div class="content">
+
+    <!-- STEP 1 -->
+    <div class="panel active" id="p1">
+      <div class="panel-head">
+        <h2>👋 Welcome to PayFlow</h2>
+        <p>Let's set up your account. Enter your basic details below — takes less than 2 minutes.</p>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Full Name</label>
+        <div class="wrap">
+          <i class="fas fa-user prefix-ico"></i>
+          <input type="text" id="name" class="fcontrol" placeholder="Rahul Kumar" autocomplete="name">
+          <i class="fas fa-check-circle ok-ico" id="nameOk"></i>
+        </div>
+        <div class="ferr" id="nameErr">Please enter your full name (at least 2 characters).</div>
+      </div>
+      <div class="grid2">
+        <div class="fgroup">
+          <label class="flabel">Email Address</label>
+          <div class="wrap">
+            <i class="fas fa-envelope prefix-ico"></i>
+            <input type="email" id="email" class="fcontrol" placeholder="you@example.com">
+            <i class="fas fa-check-circle ok-ico" id="emailOk"></i>
+          </div>
+          <div class="ferr" id="emailErr">Enter a valid email address.</div>
+        </div>
+        <div class="fgroup">
+          <label class="flabel">Phone Number</label>
+          <div class="wrap">
+            <i class="fas fa-phone prefix-ico"></i>
+            <input type="tel" id="phone" class="fcontrol" placeholder="9876543210" maxlength="10" inputmode="numeric">
+            <i class="fas fa-check-circle ok-ico" id="phoneOk"></i>
+          </div>
+          <div class="ferr" id="phoneErr">Enter a valid 10-digit number.</div>
+        </div>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Password</label>
+        <div class="wrap">
+          <i class="fas fa-lock prefix-ico"></i>
+          <input type="password" id="password" class="fcontrol" placeholder="Minimum 6 characters" oninput="pwStrength(this.value)">
+          <button type="button" onclick="toggleVis('password','eyeI')" style="position:absolute;right:13px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;"><i id="eyeI" class="fas fa-eye"></i></button>
+        </div>
+        <div class="pw-bar-wrap"><div id="pwBar" class="pw-bar"></div></div>
+        <div id="pwLabel" class="fhint"></div>
+        <div class="ferr" id="pwErr">Password must be at least 6 characters.</div>
+      </div>
+      <div class="ebox" id="e1"></div>
+      <button class="btn btn-primary" onclick="next1()">Continue <i class="fas fa-arrow-right"></i></button>
+    </div>
+
+    <!-- STEP 2 -->
+    <div class="panel" id="p2">
+      <div class="panel-head">
+        <h2>🔐 UPI ID &amp; PIN</h2>
+        <p>Your UPI ID is your unique payment address — like an email for money. Your PIN authorises every payment you make.</p>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Choose Your UPI ID</label>
+        <div class="wrap">
+          <i class="fas fa-at prefix-ico"></i>
+          <input type="text" id="upiHandle" class="fcontrol" placeholder="yourname" oninput="previewUPI(this.value)">
+        </div>
+        <div class="upi-preview" id="upiPrev"></div>
+        <div class="fhint">Lowercase letters, numbers, and dots only. Will be saved as <em>handle@upi</em>.</div>
+        <div class="ferr" id="upiErr">Enter a valid handle (at least 2 characters, no special symbols).</div>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Set UPI PIN — 4 digits you'll type before every payment</label>
+        <div class="pin-row">
+          <input type="password" class="pbox" id="pb1" maxlength="1" inputmode="numeric" oninput="pmove(this,'','pb2')" onkeydown="pkey(event,this,'')">
+          <input type="password" class="pbox" id="pb2" maxlength="1" inputmode="numeric" oninput="pmove(this,'pb1','pb3')" onkeydown="pkey(event,this,'pb1')">
+          <input type="password" class="pbox" id="pb3" maxlength="1" inputmode="numeric" oninput="pmove(this,'pb2','pb4')" onkeydown="pkey(event,this,'pb2')">
+          <input type="password" class="pbox" id="pb4" maxlength="1" inputmode="numeric" oninput="pmove(this,'pb3','')" onkeydown="pkey(event,this,'pb3')">
+        </div>
+        <div class="fhint" style="text-align:center;">⚠️ Never share your PIN — it's the only thing protecting your money.</div>
+        <div class="ferr" id="pinErr" style="text-align:center;">Please fill in all 4 digits.</div>
+      </div>
+      <div class="ebox" id="e2"></div>
+      <button class="btn btn-primary" onclick="next2()">Continue <i class="fas fa-arrow-right"></i></button>
+      <button class="btn btn-ghost" onclick="goTo(1)"><i class="fas fa-arrow-left"></i> Back</button>
+    </div>
+
+    <!-- STEP 3 -->
+    <div class="panel" id="p3">
+      <div class="panel-head">
+        <h2>🏦 Customise your account</h2>
+        <p>Choose a demo opening balance to start with, and pick a colour for your profile avatar.</p>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Opening Balance (Demo Money)</label>
+        <div class="bal-grid" id="balGrid">
+          <div class="bopt" onclick="pickBal(this,5000)"><div class="bval">₹5,000</div><div class="blbl">Starter</div></div>
+          <div class="bopt sel" onclick="pickBal(this,10000)"><div class="bval">₹10,000</div><div class="blbl">Standard</div></div>
+          <div class="bopt" onclick="pickBal(this,25000)"><div class="bval">₹25,000</div><div class="blbl">Plus</div></div>
+          <div class="bopt" onclick="pickBal(this,50000)"><div class="bval">₹50,000</div><div class="blbl">Pro</div></div>
+          <div class="bopt" onclick="pickBal(this,100000)"><div class="bval">₹1,00,000</div><div class="blbl">Max</div></div>
+          <div class="bopt" onclick="openCustom()"><div class="bval" id="customLbl">Custom</div><div class="blbl">Any amount</div></div>
+        </div>
+        <input type="number" id="customAmt" class="fcontrol bare" placeholder="Enter custom amount (₹)" style="margin-top:10px;display:none;" min="0" max="1000000" oninput="customBalInput(this.value)">
+        <input type="hidden" id="balVal" value="10000">
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Profile Avatar Colour</label>
+        <div class="color-row" id="colorRow">
+          <div class="copt sel" style="background:#6C63FF" data-c="#6C63FF" onclick="pickColor(this)"></div>
+          <div class="copt" style="background:#FF4757" data-c="#FF4757" onclick="pickColor(this)"></div>
+          <div class="copt" style="background:#2ED573" data-c="#2ED573" onclick="pickColor(this)"></div>
+          <div class="copt" style="background:#FFA502" data-c="#FFA502" onclick="pickColor(this)"></div>
+          <div class="copt" style="background:#1E90FF" data-c="#1E90FF" onclick="pickColor(this)"></div>
+          <div class="copt" style="background:#FF6B81" data-c="#FF6B81" onclick="pickColor(this)"></div>
+          <div class="copt" style="background:#7BED9F" data-c="#7BED9F" onclick="pickColor(this)"></div>
+          <div class="copt" style="background:#ECCC68" data-c="#ECCC68" onclick="pickColor(this)"></div>
+        </div>
+        <div class="fhint">Shown on your avatar throughout the app.</div>
+      </div>
+      <div class="ebox" id="e3"></div>
+      <button class="btn btn-primary" onclick="next3()">Continue <i class="fas fa-arrow-right"></i></button>
+      <button class="btn btn-ghost" onclick="goTo(2)"><i class="fas fa-arrow-left"></i> Back</button>
+    </div>
+
+    <!-- STEP 4 -->
+    <div class="panel" id="p4">
+      <div class="panel-head">
+        <h2>📱 Verify your phone</h2>
+        <p>A 6-digit OTP has been sent to <strong id="phoneShow">your number</strong>. Enter it below to complete verification.</p>
+      </div>
+      <div class="otp-box">
+        <div class="olabel">🔑 OTP (shown in demo mode)</div>
+        <div class="oval" id="otpVal">------</div>
+        <div class="otimer" id="otpTimer">Valid for 5:00</div>
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Enter OTP</label>
+        <div class="wrap">
+          <i class="fas fa-shield-alt prefix-ico"></i>
+          <input type="text" id="otpIn" class="fcontrol" placeholder="6-digit code" maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+        </div>
+      </div>
+      <div class="ebox" id="e4"></div>
+      <button class="btn btn-primary" onclick="doRegister()" id="regBtn">
+        <i class="fas fa-check"></i> Verify &amp; Create Account
+      </button>
+      <button class="btn btn-ghost" onclick="resend()"><i class="fas fa-redo"></i> Resend OTP</button>
+      <button class="btn btn-ghost" onclick="goTo(3)" style="margin-top:4px;"><i class="fas fa-arrow-left"></i> Back</button>
+    </div>
+
+    <!-- STEP 5 -->
+    <div class="panel" id="p5">
+      <div style="text-align:center;">
+        <div class="s-circle">🎉</div>
+        <h2 style="font-size:28px;font-weight:900;letter-spacing:-.5px;">You're all set!</h2>
+        <p style="color:var(--muted);margin-top:8px;font-size:14px;line-height:1.6;">Your PayFlow account is live and ready. Redirecting you to your dashboard in <strong id="cdText">3</strong>s…</p>
+        <div class="upi-result">
+          <div class="upi-rlbl">Your UPI ID</div>
+          <div class="upi-rval" id="showUPI">—</div>
+        </div>
+        <div class="sum-grid">
+          <div class="sum-item"><div class="sum-lbl">Opening Balance</div><div class="sum-val" id="showBal" style="color:var(--success);">—</div></div>
+          <div class="sum-item"><div class="sum-lbl">Account Name</div><div class="sum-val" id="showName">—</div></div>
+        </div>
+        <div style="background:rgba(79,70,229,.07);border:1px solid rgba(79,70,229,.18);border-radius:10px;padding:14px;font-size:13px;color:var(--muted);margin-top:8px;">
+          <i class="fas fa-rocket" style="color:#818CF8;"></i>&nbsp; Taking you straight to your dashboard — no login needed!
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── State ──
+const D = { name:'',email:'',phone:'',password:'',upiId:'',upiPin:'',balance:10000,color:'#6C63FF' };
+let cur = 1, timerRef = null;
+
+// ── Sidebar ──
+function goTo(n) {
+  document.getElementById('p'+cur).classList.remove('active');
+  cur = n;
+  document.getElementById('p'+n).classList.add('active');
+  syncSidebar();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function syncSidebar() {
+  for(let i=1;i<=5;i++) {
+    const row=document.getElementById('si'+i), num=document.getElementById('sn'+i);
+    row.className='s-row';
+    if(i<cur){ row.classList.add('done'); num.innerHTML='<i class="fas fa-check" style="font-size:10px;"></i>'; }
+    else if(i===cur){ row.classList.add('current'); num.textContent=i<5?i:''; }
+    else num.textContent=i;
+  }
+}
+
+// ── Helpers ──
+function show(id,msg){const e=document.getElementById(id);e.textContent=msg;e.style.display='block';}
+function hide(id){document.getElementById(id).style.display='none';}
+function toggleVis(fid,eid){const f=document.getElementById(fid);f.type=f.type==='password'?'text':'password';document.getElementById(eid).className=f.type==='password'?'fas fa-eye':'fas fa-eye-slash';}
+
+// ── Password strength ──
+function pwStrength(v) {
+  let s=0;
+  if(v.length>=6)s++;if(v.length>=10)s++;if(/[A-Z]/.test(v))s++;if(/\d/.test(v))s++;if(/[^A-Za-z0-9]/.test(v))s++;
+  const levels=[['','transparent'],['Weak','#EF4444'],['Fair','#F59E0B'],['Good','#F59E0B'],['Strong','#10B981'],['Very strong','#10B981']];
+  const [lbl,col]=levels[s]||levels[0];
+  const bar=document.getElementById('pwBar'); bar.style.width=(s*20)+'%'; bar.style.background=col;
+  const lel=document.getElementById('pwLabel'); lel.textContent=lbl; lel.style.color=col;
+}
+
+// ── Inline validation ──
+['name','email','phone'].forEach(id=>{
+  document.getElementById(id).addEventListener('blur',function(){
+    const v=this.value.trim();
+    const ok=document.getElementById(id+'Ok');
+    if(id==='name'&&v.length>1){ok.style.display='block';hide(id+'Err');}
+    else if(id==='email'&&/\S+@\S+\.\S+/.test(v)){ok.style.display='block';hide(id+'Err');}
+    else if(id==='phone'&&/^\d{10}$/.test(v)){ok.style.display='block';hide(id+'Err');}
+    else ok.style.display='none';
+  });
+});
+
+// ── Step 1 ──
+function next1() {
+  const name=document.getElementById('name').value.trim();
+  const email=document.getElementById('email').value.trim();
+  const phone=document.getElementById('phone').value.trim();
+  const pw=document.getElementById('password').value;
+  let ok=true;
+  if(name.length<2){show('nameErr','Please enter your full name.');ok=false;}else hide('nameErr');
+  if(!/\S+@\S+\.\S+/.test(email)){show('emailErr','Enter a valid email address.');ok=false;}else hide('emailErr');
+  if(!/^\d{10}$/.test(phone)){show('phoneErr','Enter a valid 10-digit phone number.');ok=false;}else hide('phoneErr');
+  if(pw.length<6){show('pwErr','Password must be at least 6 characters.');ok=false;}else hide('pwErr');
+  if(!ok)return;
+  D.name=name;D.email=email;D.phone=phone;D.password=pw;
+  hide('e1'); goTo(2);
+}
+
+// ── UPI preview ──
+function previewUPI(raw) {
+  const clean=raw.toLowerCase().replace(/[^a-z0-9.]/g,'');
+  document.getElementById('upiHandle').value=clean;
+  const p=document.getElementById('upiPrev');
+  p.innerHTML=clean?`<div class="upi-tag"><i class="fas fa-check-circle"></i> ${clean}@upi</div>`:'';
+}
+
+// ── PIN inputs ──
+function pmove(el,prev,next){
+  el.value=el.value.replace(/[^0-9]/g,'');
+  el.classList.toggle('filled',!!el.value);
+  if(el.value&&next)document.getElementById(next).focus();
+}
+function pkey(e,el,prev){if(e.key==='Backspace'&&!el.value&&prev){document.getElementById(prev).focus();document.getElementById(prev).value='';document.getElementById(prev).classList.remove('filled');}}
+
+// ── Step 2 ──
+function next2() {
+  const upi=document.getElementById('upiHandle').value.trim();
+  const pin=['pb1','pb2','pb3','pb4'].map(id=>document.getElementById(id).value).join('');
+  let ok=true;
+  if(upi.length<2||!/^[a-z0-9.]+$/.test(upi)){show('upiErr','Handle must be at least 2 characters, lowercase letters/numbers/dots only.');ok=false;}else hide('upiErr');
+  if(!/^\d{4}$/.test(pin)){show('pinErr','Please fill in all 4 PIN digits.');ok=false;}else hide('pinErr');
+  if(!ok)return;
+  D.upiId=upi+'@upi'; D.upiPin=pin;
+  hide('e2'); goTo(3);
+}
+
+// ── Balance ──
+function pickBal(el,amt){document.querySelectorAll('.bopt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');D.balance=amt;document.getElementById('balVal').value=amt;document.getElementById('customAmt').style.display='none';}
+function openCustom(){document.querySelectorAll('.bopt').forEach(o=>o.classList.remove('sel'));document.querySelectorAll('.bopt')[5].classList.add('sel');document.getElementById('customAmt').style.display='block';document.getElementById('customAmt').focus();}
+function customBalInput(v){const n=parseFloat(v)||0;D.balance=n;document.getElementById('balVal').value=n;document.getElementById('customLbl').textContent=n>0?'₹'+n.toLocaleString('en-IN'):'Custom';}
+
+// ── Colour ──
+function pickColor(el){document.querySelectorAll('.copt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');D.color=el.dataset.c;}
+
+// ── Step 3 → send OTP ──
+async function next3() {
+  D.balance=parseFloat(document.getElementById('balVal').value)||10000;
+  hide('e3');
+  const fd=new FormData();fd.append('phone',D.phone);fd.append('purpose','register');
+  const r=await fetch('/send-otp',{method:'POST',body:fd});
+  const d=await r.json();
+  if(d.success){
+    document.getElementById('otpVal').textContent=d.otp||'------';
+    document.getElementById('phoneShow').textContent=D.phone;
+    startTimer();
+    goTo(4);
+  }else show('e3',d.msg);
+}
+
+// ── OTP Timer ──
+function startTimer(){
+  clearInterval(timerRef);let s=300;
+  timerRef=setInterval(()=>{s--;const m=Math.floor(s/60),ss=String(s%60).padStart(2,'0');document.getElementById('otpTimer').textContent=`Valid for ${m}:${ss}`;if(s<=0){clearInterval(timerRef);document.getElementById('otpTimer').textContent='OTP expired — resend.';}},1000);
+}
+async function resend(){
+  const fd=new FormData();fd.append('phone',D.phone);fd.append('purpose','register');
+  const r=await fetch('/send-otp',{method:'POST',body:fd});
+  const d=await r.json();
+  if(d.success){document.getElementById('otpVal').textContent=d.otp||'------';startTimer();}
+}
+
+// ── Step 4 → verify + register → auto-login → dashboard ──
+async function doRegister() {
+  const otp=document.getElementById('otpIn').value.trim();
+  const btn=document.getElementById('regBtn');
+  hide('e4');
+  if(!otp||otp.length!==6){show('e4','Please enter the full 6-digit OTP.');return;}
+  btn.disabled=true;btn.innerHTML='<span class="spin"></span> Verifying OTP…';
+
+  // 1) Verify OTP
+  const fd1=new FormData();fd1.append('phone',D.phone);fd1.append('otp',otp);fd1.append('purpose','register');
+  const r1=await fetch('/verify-otp',{method:'POST',body:fd1});
+  const d1=await r1.json();
+  if(!d1.success){show('e4',d1.msg);btn.disabled=false;btn.innerHTML='<i class="fas fa-check"></i> Verify &amp; Create Account';return;}
+
+  btn.innerHTML='<span class="spin"></span> Creating your account…';
+
+  // 2) Register — server also logs the user in
+  const fd2=new FormData();
+  Object.entries({name:D.name,email:D.email,phone:D.phone,password:D.password,upi_id:D.upiId,upi_pin:D.upiPin,initial_balance:D.balance}).forEach(([k,v])=>fd2.append(k,v));
+  const r2=await fetch('/register',{method:'POST',body:fd2});
+  const d2=await r2.json();
+
+  if(d2.success){
+    clearInterval(timerRef);
+    // Show success screen
+    document.getElementById('showUPI').textContent=D.upiId;
+    document.getElementById('showBal').textContent='₹'+parseFloat(D.balance).toLocaleString('en-IN',{minimumFractionDigits:2});
+    document.getElementById('showName').textContent=D.name;
+    goTo(5);
+    // Countdown then auto-redirect (already logged in)
+    let c=3;
+    const ci=setInterval(()=>{c--;document.getElementById('cdText').textContent=c;if(c<=0){clearInterval(ci);window.location.href=d2.redirect||'/dashboard';}},1000);
+  }else{
+    show('e4',d2.msg);
+    btn.disabled=false;btn.innerHTML='<i class="fas fa-check"></i> Verify &amp; Create Account';
+  }
+}
+</script>
+</body>
+</html>

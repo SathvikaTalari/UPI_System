@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Transaction {{ txn.txn_id }} — PayFlow{% endblock %}
+{% block page_title %}Transaction Receipt{% endblock %}
+
+{% block content %}
+<div style="max-width:540px;margin:0 auto;">
+  <div class="card">
+    <!-- Status Header -->
+    <div style="text-align:center;padding:24px 0 32px;">
+      {% if txn.status == 'SUCCESS' %}
+        <div style="width:80px;height:80px;background:linear-gradient(135deg,#10B981,#06B6D4);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 16px;">✓</div>
+        <div style="font-size:22px;font-weight:800;color:var(--success);">Payment Successful</div>
+      {% else %}
+        <div style="width:80px;height:80px;background:linear-gradient(135deg,#EF4444,#FF6B81);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 16px;">✗</div>
+        <div style="font-size:22px;font-weight:800;color:var(--danger);">Payment Failed</div>
+        {% if txn.failure_reason %}
+          <div style="font-size:13px;color:var(--muted);margin-top:6px;">Reason: {{ txn.failure_reason }}</div>
+        {% endif %}
+      {% endif %}
+      <div style="font-size:42px;font-weight:900;margin-top:12px;{% if txn.receiver_id==user.id %}color:var(--success){% else %}color:var(--text){% endif %}">
+        {% if txn.receiver_id == user.id %}+{% else %}-{% endif %}₹{{ "{:,.2f}".format(txn.amount) }}
+      </div>
+    </div>
+
+    <!-- Receipt Details -->
+    <div style="background:var(--dark3,#252550);border-radius:14px;padding:20px;">
+      {% macro row(label, value, mono=false) %}
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+        <span style="font-size:13px;color:var(--muted);">{{ label }}</span>
+        <span style="font-size:13px;font-weight:600;text-align:right;max-width:60%;{% if mono %}font-family:monospace;word-break:break-all;{% endif %}">{{ value }}</span>
+      </div>
+      {% endmacro %}
+
+      {{ row('Transaction ID', txn.txn_id, true) }}
+      {{ row('Status', txn.status) }}
+      {{ row('Sender', (txn.sender_name or '—') + ' (' + txn.sender_upi + ')') }}
+      {{ row('Receiver', (txn.receiver_name or 'N/A') + ' (' + (txn.receiver_upi or 'N/A') + ')') }}
+      {{ row('Amount', '₹' + "{:,.2f}".format(txn.amount)) }}
+      {{ row('Note', txn.note or 'None') }}
+      <div style="display:flex;justify-content:space-between;padding:12px 0;">
+        <span style="font-size:13px;color:var(--muted);">Date & Time</span>
+        <span style="font-size:13px;font-weight:600;">{{ txn.created_at[:19] }}</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:24px;">
+      <a href="{{ url_for('transactions') }}" class="btn btn-ghost" style="flex:1;"><i class="fas fa-arrow-left"></i> Back</a>
+      <a href="{{ url_for('send_money') }}" class="btn btn-primary" style="flex:1;"><i class="fas fa-paper-plane"></i> New Payment</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

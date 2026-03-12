@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — PayFlow{% endblock %}
+{% block page_title %}Admin Overview{% endblock %}
+
+{% block content %}
+<!-- Admin Stats -->
+<div class="stat-grid" style="margin-bottom:28px;">
+  <div class="stat-card" style="color:#818CF8;">
+    <div class="stat-icon">👥</div>
+    <div class="stat-label">Total Users</div>
+    <div class="stat-value">{{ total_users }}</div>
+    <div class="stat-sub">{{ active_users }} active</div>
+  </div>
+  <div class="stat-card" style="color:#06B6D4;">
+    <div class="stat-icon">⚡</div>
+    <div class="stat-label">Total Transactions</div>
+    <div class="stat-value">{{ total_txns }}</div>
+    <div class="stat-sub">All time</div>
+  </div>
+  <div class="stat-card" style="color:#10B981;">
+    <div class="stat-icon">✅</div>
+    <div class="stat-label">Successful</div>
+    <div class="stat-value">{{ success_txns }}</div>
+    <div class="stat-sub">{% if total_txns > 0 %}{{ "%.0f"|format(success_txns/total_txns*100) }}% success rate{% endif %}</div>
+  </div>
+  <div class="stat-card" style="color:#EF4444;">
+    <div class="stat-icon">❌</div>
+    <div class="stat-label">Failed</div>
+    <div class="stat-value">{{ failed_txns }}</div>
+    <div class="stat-sub">Requires review</div>
+  </div>
+  <div class="stat-card" style="color:#F59E0B;">
+    <div class="stat-icon">💰</div>
+    <div class="stat-label">Total Volume</div>
+    <div class="stat-value" style="font-size:20px;">₹{{ "{:,.0f}".format(total_vol) }}</div>
+    <div class="stat-sub">Successful transfers</div>
+  </div>
+</div>
+
+<!-- Failure Detection Alert -->
+{% if failed_txns > 0 %}
+<div style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:14px;padding:16px 20px;margin-bottom:24px;display:flex;align-items:center;gap:16px;">
+  <div style="font-size:28px;">🚨</div>
+  <div>
+    <div style="font-weight:700;color:var(--danger);">Failure Alert: {{ failed_txns }} Failed Transaction(s) Detected</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:2px;">Review failed transactions to identify patterns or fraud attempts.</div>
+  </div>
+  <a href="{{ url_for('admin_transactions') }}?status=failed" class="btn btn-danger btn-sm" style="margin-left:auto;">
+    <i class="fas fa-eye"></i> Review
+  </a>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+  <!-- Recent Transactions -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Latest Transactions</div>
+      <a href="{{ url_for('admin_transactions') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Amount</th>
+            <th>From → To</th>
+            <th>Status</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in recent_txns %}
+          <tr>
+            <td style="font-weight:800;color:{% if t.status=='SUCCESS' %}var(--success){% else %}var(--danger){% endif %};">₹{{ "%.0f"|format(t.amount) }}</td>
+            <td style="font-size:12px;">
+              <div>{{ t.sender_name or '?' }}</div>
+              <div style="color:var(--muted);">→ {{ t.receiver_name or 'N/A' }}</div>
+            </td>
+            <td><span class="badge badge-{{ 'success' if t.status=='SUCCESS' else 'danger' if t.status=='FAILED' else 'warning' }}">{{ t.status }}</span></td>
+            <td style="font-size:11px;color:var(--muted);">{{ t.created_at[5:16] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Users -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">Recent Users</div>
+      <a href="{{ url_for('admin_users') }}" class="btn btn-ghost btn-sm">View All</a>
+    </div>
+    {% for u in users[:8] %}
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.04);">
+      <div class="avatar" style="width:36px;height:36px;font-size:14px;background:{{ u.avatar_color }};">{{ u.name[0].upper() }}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ u.name }}</div>
+        <div style="font-size:11px;color:var(--muted);">{{ u.upi_id }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:12px;font-weight:700;color:var(--success);">₹{{ "{:,.0f}".format(u.balance) }}</div>
+        <span class="badge badge-{% if u.is_active %}success{% else %}danger{% endif %}" style="font-size:9px;">{% if u.is_active %}Active{% else %}Suspended{% endif %}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

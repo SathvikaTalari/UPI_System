@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Profile — PayFlow UPI{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:900px;">
+
+  <!-- Profile Info -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">👤 Personal Details</div>
+    </div>
+    <div style="text-align:center;margin-bottom:24px;">
+      <div class="avatar" style="width:72px;height:72px;font-size:28px;margin:0 auto 12px;background:{{ user.avatar_color }};">
+        {{ user.name[0].upper() }}
+      </div>
+      <div style="font-size:18px;font-weight:800;">{{ user.name }}</div>
+      <div style="font-size:13px;color:var(--muted);font-family:monospace;">{{ user.upi_id }}</div>
+      <div class="badge badge-{% if user.is_active %}success{% else %}danger{% endif %}" style="margin-top:8px;">
+        {% if user.is_active %}Active{% else %}Inactive{% endif %}
+      </div>
+    </div>
+
+    <form id="profileForm">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" class="form-control" style="padding-left:14px;" value="{{ user.name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-control" style="padding-left:14px;" value="{{ user.email }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <input type="text" class="form-control" style="padding-left:14px;" value="{{ user.phone }}" disabled style="opacity:0.6;">
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">Phone cannot be changed.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">UPI ID</label>
+        <input type="text" class="form-control" style="padding-left:14px;" value="{{ user.upi_id }}" disabled style="opacity:0.6;">
+        <div style="font-size:11px;color:var(--muted);margin-top:4px;">UPI ID cannot be changed.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Avatar Color</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;">
+          {% for c in ['#6C63FF','#FF4757','#2ED573','#FFA502','#1E90FF','#FF6B81','#7BED9F','#ECCC68'] %}
+          <label style="cursor:pointer;">
+            <input type="radio" name="avatar_color" value="{{ c }}" {% if user.avatar_color==c %}checked{% endif %} style="display:none;">
+            <div style="width:30px;height:30px;border-radius:50%;background:{{ c }};border:3px solid {% if user.avatar_color==c %}white{% else %}transparent{% endif %};transition:border-color 0.2s;" onclick="this.style.border='3px solid white';document.querySelectorAll('.color-swatch').forEach(s=>s.style.border='3px solid transparent');"></div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">
+        <i class="fas fa-save"></i> Update Profile
+      </button>
+    </form>
+  </div>
+
+  <!-- Security -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔒 Change Password</div>
+      </div>
+      <form id="pwForm">
+        <div class="form-group">
+          <label class="form-label">Current Password</label>
+          <input type="password" name="old_password" class="form-control" style="padding-left:14px;" placeholder="••••••••" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New Password</label>
+          <input type="password" name="new_password" class="form-control" style="padding-left:14px;" placeholder="Min 6 characters" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <input type="password" name="confirm_password" class="form-control" style="padding-left:14px;" placeholder="••••••••" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-sm">
+          <i class="fas fa-lock"></i> Change Password
+        </button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔑 Change UPI PIN</div>
+      </div>
+      <form id="pinForm">
+        <div class="form-group">
+          <label class="form-label">Current PIN</label>
+          <input type="password" name="old_pin" class="form-control" style="padding-left:14px;" placeholder="••••" maxlength="4" pattern="[0-9]{4}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">New PIN (4 digits)</label>
+          <input type="password" name="new_pin" class="form-control" style="padding-left:14px;" placeholder="••••" maxlength="4" pattern="[0-9]{4}" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-sm">
+          <i class="fas fa-key"></i> Change PIN
+        </button>
+      </form>
+    </div>
+
+    <!-- Account Info -->
+    <div class="card" style="background:rgba(79,70,229,0.08);border-color:rgba(79,70,229,0.2);">
+      <div class="card-title" style="margin-bottom:16px;">📊 Account Summary</div>
+      <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;">
+        <span style="color:var(--muted);">Balance</span>
+        <span style="font-weight:800;color:var(--success);">₹{{ "{:,.2f}".format(user.balance) }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;">
+        <span style="color:var(--muted);">Member Since</span>
+        <span style="font-weight:600;">{{ user.created_at[:10] }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:14px;">
+        <span style="color:var(--muted);">Account ID</span>
+        <span style="font-weight:600;font-family:monospace;">#{{ user.id }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('profileForm').addEventListener('submit',async function(e){
+  e.preventDefault();
+  const fd=new FormData(this);
+  const r=await fetch('/profile',{method:'POST',body:fd});
+  const d=await r.json();
+  showToast(d.msg,d.success?'success':'error');
+});
+
+document.getElementById('pwForm').addEventListener('submit',async function(e){
+  e.preventDefault();
+  const fd=new FormData(this);
+  const r=await fetch('/change-password',{method:'POST',body:fd});
+  const d=await r.json();
+  showToast(d.msg,d.success?'success':'error');
+  if(d.success) this.reset();
+});
+
+document.getElementById('pinForm').addEventListener('submit',async function(e){
+  e.preventDefault();
+  const fd=new FormData(this);
+  const r=await fetch('/change-pin',{method:'POST',body:fd});
+  const d=await r.json();
+  showToast(d.msg,d.success?'success':'error');
+  if(d.success) this.reset();
+});
+</script>
+{% endblock %}

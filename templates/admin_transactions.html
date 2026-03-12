@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Monitor Transactions — Admin{% endblock %}
+{% block page_title %}Transaction Monitor{% endblock %}
+
+{% block content %}
+<!-- Filter tabs -->
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;">
+  {% for s,l in [('all','All'),('success','Success'),('failed','Failed'),('pending','Pending')] %}
+  <a href="?status={{ s }}" class="btn {% if status_filter==s %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">
+    <i class="fas fa-{% if s=='all' %}list{% elif s=='success' %}check-circle{% elif s=='failed' %}times-circle{% else %}clock{% endif %}"></i>
+    {{ l }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">Transactions (Filter: {{ status_filter|upper }})</div>
+    {% if status_filter=='failed' %}
+    <span class="badge badge-danger">⚠️ Fraud / Failure Monitor</span>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>TXN ID</th>
+          <th>Sender</th>
+          <th>Receiver</th>
+          <th>Amount</th>
+          <th>Note</th>
+          <th>Status</th>
+          <th>Failure Reason</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in txns %}
+        <tr style="{% if t.status=='FAILED' %}background:rgba(239,68,68,0.03);{% endif %}">
+          <td class="mono" style="font-size:10px;color:var(--muted);">{{ t.txn_id }}</td>
+          <td style="font-size:13px;">
+            <div style="font-weight:600;">{{ t.sender_name or '?' }}</div>
+            <div style="font-size:11px;color:var(--muted);">{{ t.sender_upi }}</div>
+          </td>
+          <td style="font-size:13px;">
+            <div style="font-weight:600;">{{ t.receiver_name or '—' }}</div>
+            <div style="font-size:11px;color:var(--muted);">{{ t.receiver_upi or '—' }}</div>
+          </td>
+          <td style="font-weight:800;font-size:15px;color:{% if t.status=='SUCCESS' %}var(--success){% else %}var(--danger){% endif %};">
+            ₹{{ "{:,.2f}".format(t.amount) }}
+          </td>
+          <td style="font-size:12px;color:var(--muted);max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            {{ t.note or '—' }}
+          </td>
+          <td>
+            <span class="badge badge-{{ 'success' if t.status=='SUCCESS' else 'danger' if t.status=='FAILED' else 'warning' }}">
+              {{ t.status }}
+            </span>
+          </td>
+          <td style="font-size:12px;color:var(--danger);">{{ t.failure_reason or '—' }}</td>
+          <td style="font-size:11px;color:var(--muted);white-space:nowrap;">{{ t.created_at[:16] }}</td>
+        </tr>
+        {% endfor %}
+        {% if not txns %}
+        <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted);">No transactions found.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <div style="display:flex;justify-content:center;gap:8px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);">
+    {% for p in range(1, total_pages+1) %}
+    <a href="?status={{ status_filter }}&page={{ p }}" class="btn {% if p==page %}btn-primary{% else %}btn-ghost{% endif %} btn-sm">{{ p }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
